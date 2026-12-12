@@ -52,6 +52,18 @@ function parseTimecode(code: string): number {
       i === 3 ? Number(value.padEnd(3, "0")) : Number(value),
     );
 
+  // 语义合法性检查：分、秒的合法取值是 00–59；毫秒为 1–3 位数字（补零后必在 0–999）
+  if (minute > 59) {
+    throw new Error(
+      `Bad timecode: "${code}" (minute ${minute} out of range 00-59)`,
+    );
+  }
+  if (second > 59) {
+    throw new Error(
+      `Bad timecode: "${code}" (second ${second} out of range 00-59)`,
+    );
+  }
+
   return ((hour * 60 + minute) * 60 + second) * 1000 + millis;
 }
 
