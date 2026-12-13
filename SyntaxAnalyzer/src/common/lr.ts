@@ -86,7 +86,16 @@ function computeGoto(
   return computeClosure(grammar, lut, movedIds);
 }
 
+// PLACEHOLDER(begin): stub for the canonical LR(0) collection.
+// TODO: Close the initial item [__start__ -> . S], follow GOTO transitions,
+// and deduplicate item sets by their ids.
 function buildStates(grammar: Grammar, lut: GrammarLutCollection): ItemSet[] {
   const states: Set<number>[] = [];
   return states.map((items, id) => ({ id, items }));
 }
+// PLACEHOLDER(end): delete this stub when buildStates() returns real item sets
+// (initial closure, GOTO transitions, item-set deduplication).
+
+// TODO: Build the ACTION/GOTO table from the canonical collection, add the
+// LR(0) shift/reduce parser that records each step (state stack, symbol stack,
+// remaining input, action), and export the pure API for the frontend panels.

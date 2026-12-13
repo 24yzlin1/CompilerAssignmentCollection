@@ -40,13 +40,15 @@ export interface ItemSet {
   items: Set<number>;
 }
 
+// TODO: Key ACTION/GOTO by state + symbol (for example `${state}#${symbol}`
+// or a nested record) once the LR(0) table is built.
 export interface AnalysisTable {
   action: Record<number, Action>;
   goto: Record<number, number>;
   states: ItemSet[];
 }
 
-export function parseGrammar(raw: RawGrammar): Grammar {
+export function parseRawGrammar(raw: RawGrammar): Grammar {
   const terminals = new Set([END_SYMBOL, ...raw.terminals]);
   const nonterminals = new Set([START_SYMBOL, ...raw.nonterminals]);
   const rawProductions: Production[] = raw.productions.map(
