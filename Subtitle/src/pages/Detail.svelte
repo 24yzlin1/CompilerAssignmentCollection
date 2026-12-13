@@ -13,7 +13,7 @@
   import * as Item from "$lib/components/ui/item";
   import { Slider } from "$lib/components/ui/slider";
   import * as Tabs from "$lib/components/ui/tabs";
-  import { shiftTime, toSrt, toTimeCode, type Subtitle } from "$lib/srt";
+  import { shiftTime, toSrt, toTimeCode, type Subtitle } from "@/common/srt";
 
   let {
     name,

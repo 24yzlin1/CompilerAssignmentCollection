@@ -6,5 +6,10 @@ import path from "path";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [tailwindcss(), svelte()],
-  resolve: { alias: { $lib: path.resolve("./src/lib") } },
+  resolve: {
+    alias: {
+      "@": path.resolve("./src"),
+      $lib: path.resolve("./src/lib"),
+    },
+  },
 });

@@ -1,5 +1,6 @@
 export const START_SYMBOL = "__start__" as const;
 export const END_SYMBOL = "__end__" as const;
+export const EPSILON_SYMBOL = "__epsilon__" as const;
 
 export interface RawGrammar {
   terminals: string[];
@@ -36,7 +37,7 @@ export interface Item {
 
 export interface ItemSet {
   id: number;
-  itemsIndex: Set<number>;
+  items: Set<number>;
 }
 
 export interface AnalysisTable {

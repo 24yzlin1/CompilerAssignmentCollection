@@ -1,0 +1,13 @@
+{
+  "terminals": ["id", "+", "*", "(", ")"],
+  "nonterminals": ["E", "T", "F"],
+  "start": "E",
+  "productions": [
+    { "left": "E", "right": ["E", "+", "T"] },
+    { "left": "E", "right": ["T"] },
+    { "left": "T", "right": ["T", "*", "F"] },
+    { "left": "T", "right": ["F"] },
+    { "left": "F", "right": ["(", "E", ")"] },
+    { "left": "F", "right": ["id"] }
+  ]
+}

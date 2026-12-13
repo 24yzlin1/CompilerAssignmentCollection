@@ -84,9 +84,10 @@ Subtitle/
 │   ├── favicon.svg
 │   └── icons.svg
 ├── src/
+│   ├── common/
+│   │   └── srt.ts           # SRT 分词、解析、格式化与时间偏移
 │   ├── lib/
 │   │   ├── components/ui/   # shadcn-svelte UI 组件
-│   │   ├── srt.ts           # SRT 分词、解析、格式化与时间偏移
 │   │   └── utils.ts         # 工具函数 (cn 等)
 │   ├── pages/
 │   │   ├── Home.svelte      # 载入页

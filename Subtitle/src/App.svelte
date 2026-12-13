@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { parseSrt, tidySubtitles, type Subtitle } from "$lib/srt";
+  import { parseSrt, tidySubtitles, type Subtitle } from "@/common/srt";
   import Detail from "./pages/Detail.svelte";
   import ErrorPage from "./pages/Error.svelte";
   import Home from "./pages/Home.svelte";
@@ -62,11 +62,14 @@
       {/if}
     </p>
   </header>
+
   {#if view.kind === "home"}
     <Home onload={load} />
-  {:else if view.kind === "error"}
+  {/if}
+  {#if view.kind === "error"}
     <ErrorPage message={view.message} onback={goHome} />
-  {:else}
+  {/if}
+  {#if view.kind === "detail"}
     <Detail
       name={view.name}
       subtitles={view.subtitles}
