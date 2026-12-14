@@ -1,12 +1,12 @@
 /**
- * srt 解析器用例与实测脚本。
+ * srt 解析器用例与实测脚本
  *
- * 用法：
- *   node scripts/suite.mjs                     # 用 samples/subtitle.srt 做统计（存在时）
+ * 用法:
+ *   node scripts/suite.mjs                     # 用 samples/subtitle.srt 做统计 (存在时)
  *   node scripts/suite.mjs path/to/xxx.srt     # 指定样例文件
- *   node scripts/suite.mjs --strict            # 出现非预期行为时以非零码退出（可接 CI）
+ *   node scripts/suite.mjs --strict            # 出现非预期行为时以非零码退出 (可接 CI)
  *
- * 要求 Node.js >= 22.6（直接运行 .ts 需类型擦除；23.6+ 默认开启）。
+ * 要求 Node.js >= 22.6 (直接运行 .ts 需类型擦除; 23.6+ 默认开启)
  */
 import {
   parseSrt,
@@ -19,17 +19,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const args = process.argv.slice(2);
-const STRICT = args.includes("--strict");
-const sampleArg = args.find((a) => !a.startsWith("--"));
-const SAMPLE = sampleArg
-  ? path.resolve(sampleArg)
-  : path.join(ROOT, "samples", "subtitle.srt");
+const PROJECT_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+const cliArgs = process.argv.slice(2);
+const STRICT_MODE = cliArgs.includes("--strict");
+const sampleArgument = cliArgs.find((argument) => !argument.startsWith("--"));
+const SAMPLE_PATH = sampleArgument
+  ? path.resolve(sampleArgument)
+  : path.join(PROJECT_ROOT, "samples", "subtitle.srt");
 
 // ---------- 用例表 ----------
-// expect: ok = 应解析成功；throw = 应抛错；known = 已知缺陷（只记录，不计失败）
-const cases = [
+// expect: ok = 应解析成功; throw = 应抛错; known = 已知缺陷 (只记录, 不计失败)
+const testCases = [
   {
     name: "标准 1 块",
     text: "1\n00:00:01,000 --> 00:00:02,000\nhello\n",
@@ -43,7 +46,7 @@ const cases = [
     count: 1,
   },
   {
-    name: "毫秒 1 位/2 位（补零）",
+    name: "毫秒 1 位/2 位 (补零)",
     text: "1\n00:00:01,5 --> 00:00:02,25\nhi\n",
     expect: "ok",
     count: 1,
@@ -66,7 +69,7 @@ const cases = [
     expect: "throw",
   },
   {
-    name: "小时 3 位（100 小时）",
+    name: "小时 3 位 (100 小时)",
     text: "1\n100:00:00,000 --> 100:00:01,000\nlong\n",
     expect: "ok",
     count: 1,
@@ -84,13 +87,13 @@ const cases = [
     count: 0,
   },
   {
-    name: "正文是纯数字（300）",
+    name: "正文是纯数字 (300)",
     text: "1\n00:00:01,000 --> 00:00:02,000\n300\n",
     expect: "known",
     defect: "D1",
   },
   {
-    name: "正文含箭头（a --> b）",
+    name: "正文含箭头 (a --> b)",
     text: "1\n00:00:01,000 --> 00:00:02,000\na --> b\n",
     expect: "known",
     defect: "D2",
@@ -120,13 +123,13 @@ const cases = [
     count: 1,
   },
   {
-    name: "WEBVTT 头（非 srt）",
+    name: "WEBVTT 头 (非 srt)",
     text: "WEBVTT\n\n1\n00:00:01,000 --> 00:00:02,000\nhi\n",
     expect: "ok",
     count: 1,
   },
   {
-    name: "分钟写 99（越界）",
+    name: "分钟写 99 (越界)",
     text: "1\n00:99:00,000 --> 00:99:01,000\nhi\n",
     expect: "throw",
   },
@@ -139,186 +142,203 @@ const cases = [
 ];
 
 // ---------- 执行用例 ----------
-console.log("=== 单元用例（20 组）===");
-let pass = 0;
-let fail = 0;
-const knowns = [];
+console.log("=== 单元用例 (20 组) ===");
+let passedCount = 0;
+let failedCount = 0;
+const knownDefects = [];
 
-cases.forEach((c, i) => {
-  const no = String(i + 1).padStart(2, "0");
-  let parsed = null;
-  let error = null;
+testCases.forEach((testCase, caseIndex) => {
+  const caseNumber = String(caseIndex + 1).padStart(2, "0");
+  let parsedSubtitles = null;
+  let parseError = null;
   try {
-    parsed = parseSrt(c.text);
-  } catch (e) {
-    error = e;
+    parsedSubtitles = parseSrt(testCase.text);
+  } catch (caughtError) {
+    parseError = caughtError;
   }
 
-  if (c.expect === "throw") {
-    if (error) {
-      pass += 1;
-      console.log(`  [${no}] PASS   ${c.name} → 抛出：${error.message}`);
-    } else {
-      fail += 1;
+  if (testCase.expect === "throw") {
+    if (parseError) {
+      passedCount += 1;
       console.log(
-        `  [${no}] FAIL   ${c.name} → 期望报错，实际解析出 ${parsed.length} 条`,
+        `  [${caseNumber}] PASS   ${testCase.name} → 抛出: ${parseError.message}`,
+      );
+    } else {
+      failedCount += 1;
+      console.log(
+        `  [${caseNumber}] FAIL   ${testCase.name} → 期望报错, 实际解析出 ${parsedSubtitles.length} 条`,
       );
     }
     return;
   }
 
-  if (c.expect === "known") {
-    const actual = error
-      ? `抛出：${error.message}`
-      : `${parsed.length} 条${parsed.length === 1 ? `，正文「${parsed[0].text}」` : ""}`;
-    knowns.push(c.defect);
-    console.log(`  [${no}] KNOWN  ${c.name} → ${actual}　已知缺陷 ${c.defect}`);
+  if (testCase.expect === "known") {
+    const actualResult = parseError
+      ? `抛出: ${parseError.message}`
+      : `${parsedSubtitles.length} 条${parsedSubtitles.length === 1 ? `, 正文"${parsedSubtitles[0].text}"` : ""}`;
+    knownDefects.push(testCase.defect);
+    console.log(
+      `  [${caseNumber}] KNOWN  ${testCase.name} → ${actualResult}  已知缺陷 ${testCase.defect}`,
+    );
     return;
   }
 
   // expect === 'ok'
-  if (error) {
-    fail += 1;
+  if (parseError) {
+    failedCount += 1;
     console.log(
-      `  [${no}] FAIL   ${c.name} → 期望解析成功，实际抛出：${error.message}`,
+      `  [${caseNumber}] FAIL   ${testCase.name} → 期望解析成功, 实际抛出: ${parseError.message}`,
     );
     return;
   }
-  if (parsed.length !== c.count) {
-    fail += 1;
+  if (parsedSubtitles.length !== testCase.count) {
+    failedCount += 1;
     console.log(
-      `  [${no}] FAIL   ${c.name} → 期望 ${c.count} 条，实际 ${parsed.length} 条`,
+      `  [${caseNumber}] FAIL   ${testCase.name} → 期望 ${testCase.count} 条, 实际 ${parsedSubtitles.length} 条`,
     );
     return;
   }
-  pass += 1;
-  console.log(`  [${no}] PASS   ${c.name} → ${parsed.length} 条`);
+  passedCount += 1;
+  console.log(
+    `  [${caseNumber}] PASS   ${testCase.name} → ${parsedSubtitles.length} 条`,
+  );
 });
 
 console.log(
-  `\n合计：通过 ${pass} / ${cases.length}，已知缺陷 ${knowns.length}` +
-    (knowns.length ? `（${knowns.join("、")}）` : "") +
-    `，失败 ${fail}`,
+  `\n合计: 通过 ${passedCount} / ${testCases.length}, 已知缺陷 ${knownDefects.length}${
+    knownDefects.length ? ` (${knownDefects.join(", ")})` : ""
+  }, 失败 ${failedCount}`,
 );
 
-// ---------- 真实样例（存在才跑） ----------
-const hasSample = fs.existsSync(SAMPLE);
-if (!hasSample) {
+// ---------- 真实样例 (存在才跑) ----------
+const hasSampleFile = fs.existsSync(SAMPLE_PATH);
+if (!hasSampleFile) {
   console.log(
-    `\n（未找到样例文件 ${path.relative(ROOT, SAMPLE) || SAMPLE}，跳过样例统计；可用参数指定路径）`,
+    `\n(未找到样例文件 ${path.relative(PROJECT_ROOT, SAMPLE_PATH) || SAMPLE_PATH}, 跳过样例统计; 可用参数指定路径)`,
   );
 } else {
-  const raw = fs.readFileSync(SAMPLE, "utf8");
-  const bytes = fs.statSync(SAMPLE).size;
-  const lines = raw.split(/\r\n|\r|\n/);
+  const rawText = fs.readFileSync(SAMPLE_PATH, "utf8");
+  const fileSize = fs.statSync(SAMPLE_PATH).size;
+  const lines = rawText.split(/\r\n|\r|\n/);
 
   console.log("\n=== 样例文件统计 ===");
   console.log(
-    `文件：${path.relative(ROOT, SAMPLE)}（${bytes} B，${lines.length} 行，CRLF ${(raw.match(/\r\n/g) || []).length} 行）`,
+    `文件: ${path.relative(PROJECT_ROOT, SAMPLE_PATH)} (${fileSize} B, ${lines.length} 行, CRLF ${(rawText.match(/\r\n/g) || []).length} 行)`,
   );
 
-  const t0 = process.hrtime.bigint();
-  const subs = parseSrt(raw);
-  const t1 = process.hrtime.bigint();
+  const parseStartTime = process.hrtime.bigint();
+  const subtitles = parseSrt(rawText);
+  const parseEndTime = process.hrtime.bigint();
   console.log(
-    `解析条目数：${subs.length}；耗时 ${(Number(t1 - t0) / 1e6).toFixed(1)} ms`,
+    `解析条目数: ${subtitles.length}; 耗时 ${(Number(parseEndTime - parseStartTime) / 1e6).toFixed(1)} ms`,
   );
-  if (subs.length) {
-    console.log(`首个条目：${JSON.stringify(subs[0])}`);
-    console.log(`末个条目：${JSON.stringify(subs[subs.length - 1])}`);
+  if (subtitles.length) {
+    console.log(`首个条目: ${JSON.stringify(subtitles[0])}`);
+    console.log(`末个条目: ${JSON.stringify(subtitles[subtitles.length - 1])}`);
     console.log(
-      `多行文本条目：${subs.filter((s) => s.text.includes("\n")).length}`,
+      `多行文本条目: ${subtitles.filter((subtitle) => subtitle.text.includes("\n")).length}`,
     );
     console.log(
-      `总文本行数：${subs.reduce((n, s) => n + s.text.split("\n").length, 0)}`,
+      `总文本行数: ${subtitles.reduce((totalLines, subtitle) => totalLines + subtitle.text.split("\n").length, 0)}`,
     );
-    const durs = subs.map((s) => s.end - s.start);
+    const durations = subtitles.map(
+      (subtitle) => subtitle.end - subtitle.start,
+    );
     console.log(
-      `条目时长 min/avg/max（ms）：${Math.min(...durs)} / ${(durs.reduce((a, b) => a + b, 0) / durs.length).toFixed(2)} / ${Math.max(...durs)}`,
+      `条目时长 min/avg/max (ms): ${Math.min(...durations)} / ${(durations.reduce((sum, duration) => sum + duration, 0) / durations.length).toFixed(2)} / ${Math.max(...durations)}`,
     );
     console.log(
-      `时长≤0 的条目：${subs.filter((s) => s.end <= s.start).length}`,
+      `时长≤0 的条目: ${subtitles.filter((subtitle) => subtitle.end <= subtitle.start).length}`,
     );
-    console.log(`索引从 0 连续递增：${subs.every((s, i) => s.index === i)}`);
+    console.log(
+      `索引从 0 连续递增: ${subtitles.every((subtitle, subtitleIndex) => subtitle.index === subtitleIndex)}`,
+    );
   }
 
-  if (subs.length) {
-    console.log("\n=== 往返一致性（解析 → 序列化 → 再解析）===");
-    const rerendered = toSrt(subs);
-    const again = parseSrt(rerendered);
-    let same = again.length === subs.length;
-    for (let i = 0; same && i < subs.length; i++) {
-      const a = subs[i];
-      const b = again[i];
+  if (subtitles.length) {
+    console.log("\n=== 往返一致性 (解析 → 序列化 → 再解析) ===");
+    const serializedSrt = toSrt(subtitles);
+    const reparsedSubtitles = parseSrt(serializedSrt);
+    let isIdentical = reparsedSubtitles.length === subtitles.length;
+    for (
+      let subtitleIndex = 0;
+      isIdentical && subtitleIndex < subtitles.length;
+      subtitleIndex += 1
+    ) {
+      const originalSubtitle = subtitles[subtitleIndex];
+      const reparsedSubtitle = reparsedSubtitles[subtitleIndex];
       if (
-        a.index !== b.index ||
-        a.start !== b.start ||
-        a.end !== b.end ||
-        a.text !== b.text
-      )
-        same = false;
+        originalSubtitle.index !== reparsedSubtitle.index ||
+        originalSubtitle.start !== reparsedSubtitle.start ||
+        originalSubtitle.end !== reparsedSubtitle.end ||
+        originalSubtitle.text !== reparsedSubtitle.text
+      ) {
+        isIdentical = false;
+      }
     }
     console.log(
-      `条目数 ${subs.length} → ${again.length}；字段完全一致：${same}`,
+      `条目数 ${subtitles.length} → ${reparsedSubtitles.length}; 字段完全一致: ${isIdentical}`,
     );
     console.log(
-      `导出使用 LF 行尾：${!rerendered.includes("\r")}；导出 ${Buffer.byteLength(rerendered, "utf8")} B`,
+      `导出使用 LF 行尾: ${!serializedSrt.includes("\r")}; 导出 ${Buffer.byteLength(serializedSrt, "utf8")} B`,
     );
 
-    console.log("\n=== 变换：平移与整理 ===");
-    const plus2 = shiftTime(subs, 2);
+    console.log("\n=== 变换平移与整理 ===");
+    const shiftedPlusTwoSeconds = shiftTime(subtitles, 2);
     console.log(
-      `+2 s 首条：${toTimeCode(plus2[0].start)} --> ${toTimeCode(plus2[0].end)}（原 ${toTimeCode(subs[0].start)}）`,
+      `+2 s 首条: ${toTimeCode(shiftedPlusTwoSeconds[0].start)} --> ${toTimeCode(shiftedPlusTwoSeconds[0].end)} (原 ${toTimeCode(subtitles[0].start)})`,
     );
-    const minus30 = shiftTime(subs, -30);
+    const shiftedMinusThirtySeconds = shiftTime(subtitles, -30);
     console.log(
-      `-30 s 首条：${toTimeCode(minus30[0].start)} --> ${toTimeCode(minus30[0].end)}（下界裁剪）`,
+      `-30 s 首条: ${toTimeCode(shiftedMinusThirtySeconds[0].start)} --> ${toTimeCode(shiftedMinusThirtySeconds[0].end)} (下界裁剪)`,
     );
-    const shuffled = [subs[2], subs[0], subs[1]].filter(Boolean);
-    const tidied = tidySubtitles(shuffled);
+    const shuffledSubtitles = [subtitles[2], subtitles[0], subtitles[1]].filter(
+      Boolean,
+    );
+    const tidiedSubtitles = tidySubtitles(shuffledSubtitles);
     console.log(
-      `整理后编号：${tidied.map((s) => s.index).join(",")}；重编号为 1..n：${tidied.every((s, i) => s.index === i + 1)}`,
+      `整理后编号: ${tidiedSubtitles.map((subtitle) => subtitle.index).join(",")}; 重编号为 1..n: ${tidiedSubtitles.every((subtitle, subtitleIndex) => subtitle.index === subtitleIndex + 1)}`,
     );
 
-    console.log("\n=== 大文件性能（样例 × 20 拼接）===");
-    const bigRaw = Array.from({ length: 20 }, (_, k) =>
-      subs
+    console.log("\n=== 大文件性能 (样例 x 20 拼接) ===");
+    const largeRawText = Array.from({ length: 20 }, (_, repeatIndex) =>
+      subtitles
         .map(
-          (s) =>
-            `${s.index + k * subs.length + 1}\n${toTimeCode(s.start + k * 7000000)} --> ${toTimeCode(s.end + k * 7000000)}\n${s.text}`,
+          (subtitle) =>
+            `${subtitle.index + repeatIndex * subtitles.length + 1}\n${toTimeCode(subtitle.start + repeatIndex * 7000000)} --> ${toTimeCode(subtitle.end + repeatIndex * 7000000)}\n${subtitle.text}`,
         )
         .join("\n\n"),
     ).join("\n\n");
-    const tb0 = process.hrtime.bigint();
-    const big = parseSrt(bigRaw);
-    const tb1 = process.hrtime.bigint();
+    const largeParseStartTime = process.hrtime.bigint();
+    const largeSubtitles = parseSrt(largeRawText);
+    const largeParseEndTime = process.hrtime.bigint();
     console.log(
-      `规模 ${Buffer.byteLength(bigRaw, "utf8")} B / ${big.length} 条；解析 ${(Number(tb1 - tb0) / 1e6).toFixed(1)} ms`,
+      `规模 ${Buffer.byteLength(largeRawText, "utf8")} B / ${largeSubtitles.length} 条; 解析 ${(Number(largeParseEndTime - largeParseStartTime) / 1e6).toFixed(1)} ms`,
     );
   }
 }
 
 // ---------- toTimeCode 边界 ----------
 console.log("\n=== toTimeCode 边界 ===");
-for (const ms of [
+for (const milliseconds of [
   0, 1, 999, 1000, 59999, 3599999, 3600000, 6844900, 360000000,
 ]) {
-  console.log(`  ${ms} → ${toTimeCode(ms)}`);
+  console.log(`  ${milliseconds} → ${toTimeCode(milliseconds)}`);
 }
-for (const bad of [-1, -0.5, NaN, Infinity]) {
+for (const invalidMilliseconds of [-1, -0.5, NaN, Infinity]) {
   try {
-    toTimeCode(bad);
-    console.log(`  ${bad} → 未抛异常（应抛）`);
-    fail += 1;
-  } catch (e) {
-    console.log(`  ${bad} → 抛出：${e.message}`);
+    toTimeCode(invalidMilliseconds);
+    console.log(`  ${invalidMilliseconds} → 未抛异常 (应抛)`);
+    failedCount += 1;
+  } catch (caughtError) {
+    console.log(`  ${invalidMilliseconds} → 抛出: ${caughtError.message}`);
   }
 }
 
 // ---------- 退出码 ----------
-if (STRICT && (fail > 0 || knowns.length > 0)) {
+if (STRICT_MODE && (failedCount > 0 || knownDefects.length > 0)) {
   console.error(
-    `\n--strict：存在 ${fail} 个失败、${knowns.length} 个已知缺陷，退出码 1`,
+    `\n--strict: 存在 ${failedCount} 个失败, ${knownDefects.length} 个已知缺陷, 退出码 1`,
   );
   process.exit(1);
 }

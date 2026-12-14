@@ -13,6 +13,8 @@ export default [
       "node_modules/**",
       "dist/**",
       "public/**",
+      "src-tauri/target/**",
+      "src-tauri/gen/**",
       "src/lib/components/ui/**",
     ],
   },
@@ -31,7 +33,7 @@ export default [
     },
   },
   {
-    files: ["**/*.{js,ts,svelte}"],
+    files: ["**/*.{js,mjs,ts,svelte}"],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: "module",
@@ -71,7 +73,7 @@ export default [
   {
     // eslint-config-prettier disables curly, so re-enable it after that:
     // if / else / for / while blocks must never omit braces.
-    files: ["**/*.{js,ts,svelte}"],
+    files: ["**/*.{js,mjs,ts,svelte}"],
     rules: {
       curly: ["error", "all"],
     },

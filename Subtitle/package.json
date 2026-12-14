@@ -14,7 +14,10 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "tauri": "tauri",
+    "exe": "tauri build --target x86_64-pc-windows-msvc --no-bundle",
+    "exe:setup": "tauri build --target x86_64-pc-windows-msvc"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -23,6 +26,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.3.0",
+    "@tauri-apps/cli": "^2.13.1",
     "@tsconfig/svelte": "^5.0.8",
     "@types/node": "^24.13.2",
     "bits-ui": "^2.18.1",

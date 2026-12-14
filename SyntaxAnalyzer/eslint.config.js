@@ -11,6 +11,8 @@ export default [
       "node_modules/**",
       "dist/**",
       "public/**",
+      "src-tauri/target/**",
+      "src-tauri/gen/**",
       // shadcn generated files follow the project convention: excluded from
       // hand-written code rules and never edited manually.
       "src/lib/components/ui/**",

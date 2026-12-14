@@ -26,6 +26,7 @@
 - [bits-ui](https://bits-ui.com/) — 无样式 UI 原语
 - [RemixIcon](https://remixicon.com/) — 图标
 - [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) — 等宽字体
+- [Tauri 2](https://tauri.app/) — 桌面端打包 (Windows x64 exe)
 
 ## 快速开始
 
@@ -76,6 +77,34 @@ npm run lint
 npm run format
 ```
 
+### 打包为可执行文件
+
+桌面端使用 Tauri 2 打包，前端源码保持不变，打包配置位于 `src-tauri/`
+
+打包需要：
+
+- [Rust](https://www.rust-lang.org/) 工具链 (含 `x86_64-pc-windows-msvc` 目标)
+- Visual Studio C++ 生成工具
+- WebView2 运行时 (Windows 10/11 通常已自带，安装包会自动处理)
+
+```bash
+# 桌面端开发调试
+npm run tauri dev
+
+# 生成 x64 独立可执行文件 (免安装)
+npm run exe
+
+# 生成 x64 可执行文件与 NSIS 安装包
+npm run exe:setup
+```
+
+产物位置：
+
+- 独立可执行文件：`src-tauri/target/x86_64-pc-windows-msvc/release/subtitle.exe`
+- 安装包：`src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/Subtitle_0.0.0_x64-setup.exe`
+
+说明：打包脚本固定使用 `x86_64-pc-windows-msvc` 目标以兼容 x64 Windows；`src-tauri/tauri.conf.json` 中设置了 `"dragDropEnabled": false`，保证页面内的 HTML5 文件拖拽继续生效
+
 ## 项目结构
 
 ```
@@ -96,6 +125,13 @@ Subtitle/
 │   ├── App.svelte           # 主应用与视图切换
 │   ├── app.css              # 全局样式 (Tailwind + shadcn)
 │   └── main.ts              # 应用入口
+├── src-tauri/               # Tauri 桌面端打包配置
+│   ├── src/main.rs          # 桌面窗口入口
+│   ├── tauri.conf.json      # 窗口与打包配置
+│   ├── capabilities/        # 权限能力配置
+│   ├── icons/               # 应用图标
+│   ├── Cargo.toml
+│   └── build.rs
 ├── index.html               # HTML 模板
 ├── vite.config.ts           # Vite 配置
 ├── svelte.config.js         # Svelte 配置
@@ -118,7 +154,7 @@ Subtitle/
 
 应用使用一个 LL (1) 文法描述 SRT 文件的结构；为贴近教科书写法，非终结符用大写单字母表示，终结符用小写单字母表示
 
-- VN = {S, B, R, T}，其中 S 为开始符号
+- VN = { S, B, R, T }，其中 S 为开始符号
 - VT = { a, b, c, d, e }
 
 各符号与词法单元的对应关系：
