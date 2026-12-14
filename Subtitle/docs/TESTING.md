@@ -26,6 +26,20 @@ node scripts/suite.mjs --strict
 npm test
 ```
 
+## 三个脚本
+
+| 脚本 | 用途 | 命令 |
+|---|---|---|
+| `scripts/suite.mjs` | 20 组用例、样例统计、往返一致性、平移与整理、大文件性能、`toTimeCode` 边界 | `npm test` |
+| `scripts/diag.mjs` | 样例逐行分类统计、异常条目定位（如第 21 条的负时长）、块结构检查、最长/最短文本 | `npm run test:diag` |
+| `scripts/perf.mjs` | 单函数基准：`parseSrt` / `toSrt` / `shiftTime` / `tidySubtitles` | `npm run test:perf` |
+
+三者都支持用第一个参数指定样例文件路径：
+
+```bash
+node scripts/diag.mjs "D:\课程材料\subtitle.srt"
+```
+
 ## 20 组用例
 
 用例按**期望行为**分三类：`ok` (应解析成功)、`throw` (应报错)、`known` (已知缺陷，只记录不计失败)
