@@ -40,12 +40,88 @@ export interface ItemSet {
   items: Set<number>;
 }
 
-// TODO: Key ACTION/GOTO by state + symbol (for example `${state}#${symbol}`
-// or a nested record) once the LR(0) table is built.
+export type ConflictKind = "shift-reduce" | "reduce-reduce" | "accept-reduce";
+
+export interface Conflict {
+  state: number;
+  symbol: string;
+  kind: ConflictKind;
+  actions: Action[];
+}
+
 export interface AnalysisTable {
-  action: Record<number, Action>;
-  goto: Record<number, number>;
   states: ItemSet[];
+  // Includes the internal __end__ marker.
+  terminals: string[];
+  // Includes the augmented production with id -1.
+  productions: Production[];
+  // action[state][symbol]; every conflicting action is kept in the cell.
+  action: Record<number, Record<string, Action[]>>;
+  // goto[state][nonterminal].
+  goto: Record<number, Record<string, number>>;
+  conflicts: Conflict[];
+}
+
+export interface LR0Transition {
+  from: number;
+  symbol: string;
+  to: number;
+}
+
+// Normalized automaton handoff from the canonical-collection owner.
+export interface LR0Automaton {
+  states: ItemSet[];
+  transitions: LR0Transition[];
+}
+
+export type ParseErrorKind =
+  | "illegal-token"
+  | "table-entry"
+  | "stack-underflow"
+  | "conflict"
+  | "step-limit";
+
+export interface ParseStep {
+  step: number;
+  stateStack: number[];
+  symbolStack: string[];
+  currentInput: string;
+  remainingInput: string[];
+  action: Action;
+  // Present only when the step action is a reduction.
+  productionId?: number;
+  accepted: boolean;
+}
+
+export interface ParseError {
+  kind: ParseErrorKind;
+  // Zero-based index into the tokens passed to analyze(). The internally
+  // appended __end__ uses index tokens.length.
+  position: number;
+  token: string;
+  expected: string[];
+  message: string;
+}
+
+export interface ParseResult {
+  accepted: boolean;
+  steps: ParseStep[];
+  error: ParseError | null;
+}
+
+export interface EpsilonProduction {
+  id: number;
+  left: string;
+  text: string;
+}
+
+export interface GrammarOverview {
+  terminalCount: number;
+  nonterminalCount: number;
+  productionCount: number;
+  stateCount: number;
+  conflictCount: number;
+  epsilonProductions: EpsilonProduction[];
 }
 
 export function parseRawGrammar(raw: RawGrammar): Grammar {
