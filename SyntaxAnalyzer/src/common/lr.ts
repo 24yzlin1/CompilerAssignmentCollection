@@ -180,7 +180,9 @@ export function buildStates(
       ? itemByKey[itemKey(startProductionId, 0)]
       : undefined;
   if (!startItem) {
-    throw new Error("未找到初始项目 [__start__ → · S]：文法缺少增广产生式");
+    throw new Error(
+      "Initial item [__start__ → · S] not found: grammar is missing the augmented production",
+    );
   }
 
   const states: ItemSet[] = [];

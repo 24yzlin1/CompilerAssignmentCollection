@@ -1,8 +1,15 @@
 <script lang="ts">
-  import { RiCloseLine, RiPlanetLine } from "remixicon-svelte";
-  import type { RawGrammar } from "@/common/types";
+  import {
+    RiArrowRightLine,
+    RiCloseLine,
+    RiNodeTree,
+    RiPlanetLine,
+    RiText,
+  } from "remixicon-svelte";
+  import { parseRawGrammar, type RawGrammar } from "@/common/types";
   import { Button } from "$lib/components/ui/button";
   import * as Empty from "$lib/components/ui/empty";
+  import * as Item from "$lib/components/ui/item";
   import * as Tabs from "$lib/components/ui/tabs";
 
   const { raw, onclose }: { raw: RawGrammar; onclose: () => void } = $props();
@@ -12,6 +19,15 @@
   // TODO: Feed the overview, ACTION/GOTO and parse panels from
   // `parseRawGrammar(raw)` and the LR(0) core in `src/common/lr.ts`.
   const source = $derived(JSON.stringify(raw, null, 2));
+  const grammar = $derived(parseRawGrammar(raw));
+  const productions = $derived(
+    grammar.productions
+      .filter(({ id }) => id !== -1)
+      .map(
+        ({ left, right }) =>
+          `${left} → ${right.length ? right.join(" ") : "ε"}`,
+      ),
+  );
 </script>
 
 <!-- PLACEHOLDER(begin): shared construction placeholder for the unimplemented tabs. -->
@@ -60,7 +76,50 @@
   <!-- PLACEHOLDER(begin): temporary overview panel. -->
   <!-- TODO: Implement the grammar overview (statistics, symbol lists, productions). -->
   <Tabs.Content value="overview">
-    {@render construction("语法概览视图正在建设中")}
+    <div class={["flex", "flex-col", "gap-2", "px-6", "py-8"]}>
+      <div>
+        <p class={["truncate", "text-sm", "font-semibold"]}>概述</p>
+      </div>
+      <Item.Root variant="muted">
+        <Item.Media variant="icon" class={["size-8"]}>
+          <RiText />
+        </Item.Media>
+        <Item.Content>
+          <Item.Title class={["line-clamp-1"]}>终结符</Item.Title>
+          <Item.Description class={["line-clamp-[unset]"]}>
+            {#each grammar.terminals as terminal (terminal)}
+              <p class={["font-mono"]}>{terminal}</p>
+            {/each}
+          </Item.Description>
+        </Item.Content>
+      </Item.Root>
+      <Item.Root variant="muted">
+        <Item.Media variant="icon" class={["size-8"]}>
+          <RiNodeTree />
+        </Item.Media>
+        <Item.Content>
+          <Item.Title class={["line-clamp-1"]}>非终结符</Item.Title>
+          <Item.Description class={["line-clamp-[unset]"]}>
+            {#each grammar.nonterminals as nonterminal (nonterminal)}
+              <p class={["font-mono"]}>{nonterminal}</p>
+            {/each}
+          </Item.Description>
+        </Item.Content>
+      </Item.Root>
+      <Item.Root variant="muted">
+        <Item.Media variant="icon" class={["size-8"]}>
+          <RiArrowRightLine />
+        </Item.Media>
+        <Item.Content>
+          <Item.Title class={["line-clamp-1"]}>产生式</Item.Title>
+          <Item.Description class={["line-clamp-[unset]"]}>
+            {#each productions as production, index (index)}
+              <p class={["font-mono"]}>{production}</p>
+            {/each}
+          </Item.Description>
+        </Item.Content>
+      </Item.Root>
+    </div>
   </Tabs.Content>
   <!-- PLACEHOLDER(end): replace this panel when the grammar overview is implemented. -->
 

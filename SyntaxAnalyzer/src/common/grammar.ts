@@ -22,20 +22,26 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function readSymbolArray(value: unknown, field: string): string[] {
   if (!Array.isArray(value)) {
-    throw new Error(`字段 "${field}" 必须是字符串数组`);
+    throw new Error(`Field "${field}" must be an array of strings`);
   }
 
   const symbols: string[] = [];
   const seen = new Set<string>();
   for (const [index, symbol] of value.entries()) {
     if (typeof symbol !== "string" || symbol.length === 0) {
-      throw new Error(`字段 "${field}" 的第 ${index + 1} 项必须是非空字符串`);
+      throw new Error(
+        `Item ${index + 1} of field "${field}" must be a non-empty string`,
+      );
     }
     if (RESERVED_SYMBOLS.has(symbol)) {
-      throw new Error(`符号 "${symbol}" 是保留符号，不能出现在 "${field}" 中`);
+      throw new Error(
+        `Symbol "${symbol}" is reserved and cannot appear in field "${field}"`,
+      );
     }
     if (seen.has(symbol)) {
-      throw new Error(`字段 "${field}" 中的符号 "${symbol}" 重复出现`);
+      throw new Error(
+        `Symbol "${symbol}" appears more than once in field "${field}"`,
+      );
     }
     seen.add(symbol);
     symbols.push(symbol);
@@ -46,20 +52,22 @@ function readSymbolArray(value: unknown, field: string): string[] {
 
 function readProduction(value: unknown, index: number): RawProduction {
   if (!isRecord(value)) {
-    throw new Error(`第 ${index + 1} 条产生式必须是对象`);
+    throw new Error(`Production ${index + 1} must be an object`);
   }
   if (typeof value.left !== "string" || value.left.length === 0) {
-    throw new Error(`第 ${index + 1} 条产生式的 "left" 必须是非空字符串`);
+    throw new Error(
+      `Production ${index + 1} must have a non-empty string "left"`,
+    );
   }
   if (!Array.isArray(value.right)) {
-    throw new Error(`第 ${index + 1} 条产生式的 "right" 必须是字符串数组`);
+    throw new Error(`Production ${index + 1} must have a "right" string array`);
   }
 
   const right: string[] = [];
   for (const [symbolIndex, symbol] of value.right.entries()) {
     if (typeof symbol !== "string" || symbol.length === 0) {
       throw new Error(
-        `第 ${index + 1} 条产生式的 "right" 第 ${symbolIndex + 1} 项必须是非空字符串`,
+        `Item ${symbolIndex + 1} of "right" in production ${index + 1} must be a non-empty string`,
       );
     }
     right.push(symbol);
@@ -74,11 +82,11 @@ export function parseGrammarJson(text: string): RawGrammar {
     data = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(`JSON 解析失败：${detail}`, { cause: error });
+    throw new Error(`JSON parse failed: ${detail}`, { cause: error });
   }
 
   if (!isRecord(data)) {
-    throw new Error("语法文件必须是一个 JSON 对象");
+    throw new Error("The grammar file must be a JSON object");
   }
 
   const terminals = readSymbolArray(data.terminals, "terminals");
@@ -87,23 +95,25 @@ export function parseGrammarJson(text: string): RawGrammar {
   const terminalSet = new Set(terminals);
   for (const nonterminal of nonterminals) {
     if (terminalSet.has(nonterminal)) {
-      throw new Error(`符号 "${nonterminal}" 不能同时是终结符和非终结符`);
+      throw new Error(
+        `Symbol "${nonterminal}" cannot be both a terminal and a nonterminal`,
+      );
     }
   }
 
   if (typeof data.start !== "string" || data.start.length === 0) {
-    throw new Error('字段 "start" 必须是非空字符串');
+    throw new Error('Field "start" must be a non-empty string');
   }
   const start = data.start;
   if (!nonterminals.includes(start)) {
-    throw new Error(`起始符号 "${start}" 不在非终结符列表中`);
+    throw new Error(`Start symbol "${start}" is not in the nonterminals list`);
   }
 
   if (!Array.isArray(data.productions)) {
-    throw new Error('字段 "productions" 必须是数组');
+    throw new Error('Field "productions" must be an array');
   }
   if (data.productions.length === 0) {
-    throw new Error("至少需要一条产生式");
+    throw new Error("At least one production is required");
   }
 
   const nonterminalSet = new Set(nonterminals);
@@ -113,13 +123,13 @@ export function parseGrammarJson(text: string): RawGrammar {
     const parsed = readProduction(production, index);
     if (!nonterminalSet.has(parsed.left)) {
       throw new Error(
-        `第 ${index + 1} 条产生式的左部 "${parsed.left}" 不是已声明的非终结符`,
+        `Left side "${parsed.left}" of production ${index + 1} is not a declared nonterminal`,
       );
     }
     for (const symbol of parsed.right) {
       if (!declaredSymbols.has(symbol)) {
         throw new Error(
-          `第 ${index + 1} 条产生式的右部符号 "${symbol}" 未在终结符或非终结符中声明`,
+          `Symbol "${symbol}" on the right side of production ${index + 1} is not declared as a terminal or nonterminal`,
         );
       }
     }

@@ -15,7 +15,7 @@
   async function load(file: File) {
     try {
       if (!file.name.toLowerCase().endsWith(".json")) {
-        throw new Error("请选择 .json 格式的语法文件");
+        throw new Error("Please select a .json grammar file");
       }
 
       const grammar = parseGrammarJson(await file.text());

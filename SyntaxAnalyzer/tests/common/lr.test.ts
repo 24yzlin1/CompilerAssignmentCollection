@@ -32,7 +32,7 @@ function itemIdOf(
       candidate.dotIndex === dotIndex,
   );
   if (!item) {
-    throw new Error(`未找到项目 ${productionId}#${dotIndex}`);
+    throw new Error(`Item ${productionId}#${dotIndex} not found`);
   }
   return item.id;
 }
@@ -173,8 +173,9 @@ describe("lr.ts canonical collection (B)", () => {
 
     // Exactly the two textbook shift/reduce conflicts on "*".
     expect(table.conflicts).toHaveLength(2);
-    expect(table.conflicts.map((c) => `${c.state}|${c.symbol}|${c.kind}`))
-      .toEqual(["2|*|shift-reduce", "9|*|shift-reduce"]);
+    expect(
+      table.conflicts.map((c) => `${c.state}|${c.symbol}|${c.kind}`),
+    ).toEqual(["2|*|shift-reduce", "9|*|shift-reduce"]);
     expect(table.action[2]?.["*"]).toEqual([
       { kind: "shift", state: 7 },
       { kind: "reduce", productionId: 1 },
