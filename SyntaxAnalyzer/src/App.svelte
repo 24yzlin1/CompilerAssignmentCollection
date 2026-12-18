@@ -8,18 +8,18 @@
   type View =
     | { kind: "home" }
     | { kind: "error"; message: string }
-    | { kind: "detail"; name: string; grammar: RawGrammar };
+    | { kind: "detail"; name: string; size: number; grammar: RawGrammar };
 
   let view = $state<View>({ kind: "home" });
 
   async function load(file: File) {
     try {
       if (!file.name.toLowerCase().endsWith(".json")) {
-        throw new Error("Please select a .json grammar file");
+        throw new Error("请选择 .json 格式的语法文件");
       }
 
       const grammar = parseGrammarJson(await file.text());
-      view = { kind: "detail", name: file.name, grammar };
+      view = { kind: "detail", name: file.name, size: file.size, grammar };
     } catch (error) {
       view = {
         kind: "error",
@@ -63,6 +63,13 @@
     <ErrorPage message={view.message} onback={goHome} />
   {/if}
   {#if view.kind === "detail"}
-    <Detail raw={view.grammar} onclose={goHome} />
+    {#key view.grammar}
+      <Detail
+        name={view.name}
+        size={view.size}
+        raw={view.grammar}
+        onclose={goHome}
+      />
+    {/key}
   {/if}
 </main>

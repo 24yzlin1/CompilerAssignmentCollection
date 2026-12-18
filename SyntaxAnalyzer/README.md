@@ -7,7 +7,7 @@
 - **本地校验** — 语法文件只在浏览器内读取，不会上传到任何服务器
 - **拖拽载入** — 支持拖拽 `.json` 语法文件到页面，或从本地选择文件
 - **结构校验** — 校验终结符、非终结符、起始符号与产生式声明，错误信息带具体位置与原因
-- **四标签详情页** — 提供「概览」「ACTION/GOTO」「解析过程」「源代码」四个标签；前三个当前为施工中占位，「源代码」展示格式化后的原始语法 JSON
+- **四标签详情页** — 「概览」展示文法统计与 ε 产生式，「ACTION/GOTO」展示 LR(0) 分析表并高亮冲突，「解析过程」输入符号串并逐步回看，「源代码」查看原始 JSON 与内部结构
 - **错误页** — 校验失败时展示具体错误原因，支持返回重新选择
 - **响应式布局** — 适配桌面与移动设备
 
@@ -109,10 +109,14 @@ SyntaxAnalyzer/
 │   └── grammar.json         # 示例语法 (LR(0) 表达式文法)
 ├── src/
 │   ├── common/
+│   │   ├── analyze.ts       # 分析主循环与 ParseResult
 │   │   ├── grammar.ts       # 语法 JSON 校验与中文错误信息
-│   │   ├── lr.ts            # LR(0) 闭包 / GOTO / 项目集 (开发中)
-│   │   └── types.ts         # 文法模型、增广产生式与带点项目
+│   │   ├── lr.ts            # LR(0) 闭包 / GOTO / 项目集族
+│   │   ├── overview.ts      # 文法概览统计
+│   │   ├── table.ts         # ACTION/GOTO 表与冲突收集
+│   │   └── types.ts         # 文法模型与冻结契约类型
 │   ├── lib/
+│   │   ├── components/      # 概览 / ACTION-GOTO / 解析 / 源代码面板
 │   │   ├── components/ui/   # shadcn-svelte UI 组件
 │   │   └── utils.ts         # 工具函数 (cn 等)
 │   ├── pages/
@@ -122,6 +126,8 @@ SyntaxAnalyzer/
 │   ├── App.svelte           # 主应用与视图切换
 │   ├── app.css              # 全局样式 (Tailwind + shadcn)
 │   └── main.ts              # 应用入口
+├── tests/
+│   └── common/              # LR(0) 核心、分析表、主循环与概览测试
 ├── src-tauri/               # Tauri 桌面端打包配置
 │   ├── src/main.rs          # 桌面窗口入口
 │   ├── tauri.conf.json      # 窗口与打包配置
@@ -141,8 +147,10 @@ SyntaxAnalyzer/
 
 - 打开应用后，将 `.json` 语法文件拖拽到虚线区域，或点击「选择文件」从本地选择
 - 校验成功后进入详情页，顶部显示当前文件名
-- 默认进入「概览」标签；「概览」「ACTION/GOTO」「解析过程」当前为施工中占位
-- 在「源代码」标签中查看格式化后的原始语法 JSON
+- 默认进入「概览」标签，展示文件元信息、文法统计、符号列表与 ε 产生式
+- 「ACTION/GOTO」按状态展示 ACTION 与 GOTO 表，LR(0) 冲突单元格高亮
+- 「解析过程」输入空格分隔的符号串（如 `id + id * id`），点击「开始分析」后逐步查看状态栈、符号栈、剩余输入与动作；可用上一步 / 下一步回看，接受或拒绝结果会醒目展示
+- 「源代码」可在原始 JSON 与内部结构之间切换，内部结构会标注增广产生式与内部符号
 - 校验失败时进入错误页，页面显示具体错误信息，点击「返回」回到载入页
 - 点击关闭图标返回载入页，重新选择文件
 
@@ -183,11 +191,24 @@ SyntaxAnalyzer/
 - `right` 为空数组表示 ε 产生式
 - `__start__`、`__end__`、`__epsilon__` 为保留符号，不能出现在输入中
 
+符号串输入：
+
+- 解析过程标签中的符号串以空格分隔，支持多字符终结符，例如 `id + id * id`
+- `__end__`（输入结束符）由分析器自动补齐，不需要用户输入
+- ε 产生式统一使用 `right: []` 表示，不显式书写 `__epsilon__`
+
 ## 分析说明
 
-当前版本完成的是前端框架与语法文件载入流程：`grammar.ts` 负责 JSON 校验并在出错时给出带位置的中文提示；`parseRawGrammar()` 为文法补充增广产生式 `__start__ → S` 与结束符 `__end__`，并枚举全部带点项目
+`grammar.ts` 负责 JSON 校验并在出错时给出带位置的中文提示；`parseRawGrammar()` 为文法补充增广产生式 `__start__ → S` 与结束符 `__end__`，并枚举全部带点项目。
 
-LR (0) 规范项目集族、ACTION/GOTO 分析表、给定符号串的逐步解析以及对应前端视图仍在开发中，代码中已在对应位置标出 `PLACEHOLDER` 与 `TODO` 注释
+LR(0) 核心与前端只通过 `src/common` 中的纯函数交互：
+
+- `lr.ts`：`buildAutomaton(grammar)` 构建规范项目集族与转移
+- `table.ts`：`buildAnalysisTable(grammar)` 统一入口，底层 `buildTableFromAutomaton(grammar, automaton)` 构建 ACTION/GOTO 表并保留冲突
+- `analyze.ts`：`analyze(table, tokens)` 返回 `ParseResult`（步骤、接受状态、错误信息）
+- `overview.ts`：`getOverview(grammar, table)` 汇总文法统计
+
+已知限制：LR(0) 冲突单元格会保留全部动作并高亮；解析过程遇到冲突单元格时拒绝继续，并在结果区给出失败位置、当前 token 与期望 token。
 
 ## 贡献
 
