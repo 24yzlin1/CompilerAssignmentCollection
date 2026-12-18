@@ -36,8 +36,8 @@
 
 ## 3. LR (0) 核心
 
-- [ ] `lr.ts` 导出 `processLut` / `computeClosure` / `computeGoto`
-- [ ] 实现 `buildStates()`：初始项 `[__start__ → · S]` 闭包、按「点后符号」做 GOTO、按项目集签名去重、记录 `(state, symbol) → nextState`
+- [x] `lr.ts` 导出 `processLut` / `computeClosure` / `computeGoto`
+- [x] 实现 `buildStates()`：初始项 `[__start__ → · S]` 闭包、按「点后符号」做 GOTO、按项目集签名去重、记录 `(state, symbol) → nextState`
 - [ ] 修正 `AnalysisTable` 类型：ACTION / GOTO 用 `state + symbol` 复合键或嵌套 `Record`；明确空项与显式 `error` 的表示
 - [ ] 构建 ACTION / GOTO 表：移进 (终结符)、归约 (完成项)、接受 (`__start__` 完成项)、GOTO (非终结符)
 - [ ] LR (0) 冲突处理：移进 - 归约、归约 - 归约；表格中保留冲突信息，不能静默覆盖
@@ -47,7 +47,7 @@
 - [ ] 错误处理 v1：非法 token、表项 error、栈下溢；给出失败位置、当前 token、期望 token 集合
 - [ ] ε 产生式统一约定：`right: []` 还是 `__epsilon__`；当前校验禁止 `__epsilon__`，需二选一并同步文档
 - [ ] 纯函数 API 供前端消费：`buildAnalysisTable(grammar)`、`analyze(table, tokens)`
-- [ ] 核心完成后移除 `eslint.config.js` 对 `src/common/lr.ts` 的忽略
+- [x] 核心完成后移除 `eslint.config.js` 对 `src/common/lr.ts` 的忽略
 
 ## 4. 前端交互
 

@@ -16,8 +16,6 @@ export default [
       // shadcn generated files follow the project convention: excluded from
       // hand-written code rules and never edited manually.
       "src/lib/components/ui/**",
-      // Incomplete parser core; lint it once it is wired into the UI.
-      "src/common/lr.ts",
     ],
   },
   js.configs.recommended,
