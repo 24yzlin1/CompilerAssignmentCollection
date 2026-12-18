@@ -1,7 +1,7 @@
 # 语法分析器｜LR (0) TODO 清单
 
 > `[x]` 已完成，`[ ]` 待做；交互路径上的空按钮优先于其他工作
-> 当前流程：拖入 JSON → `src/common/grammar.ts` 校验 → `parseRawGrammar()` 得到增广 `Grammar` → `buildAutomaton()` 得到规范族 → `buildTableFromAutomaton()` 得到 ACTION / GOTO 表 → `getOverview()` / `analyze()`
+> 当前流程：拖入 JSON → `src/common/grammar.ts` 校验 → `parseRawGrammar()` 得到增广 `Grammar` → `buildAnalysisTable(grammar)`（内部先 `buildAutomaton()` 再 `buildTableFromAutomaton()`）→ `getOverview()` / `analyze()`
 > 算法：LR (0)；核心 (项目集规范族、分析表、解析驱动、概览) 已完成，下一步目标：把核心接入 `Detail.svelte`，实现概览 / ACTION/GOTO/ 解析过程三个 Tab
 > 最后核对：2026-12-18，对照 `src/common/**` 与 `tests/common/**`
 
@@ -12,24 +12,24 @@
 - [x] 语法 JSON 结构校验：符号数组、重复 / 冲突符号、保留符号、`start` 归属、产生式左右部声明
 - [x] `parseRawGrammar()`：终结符补 `__end__`、非终结符补 `__start__`、增广产生式 `-1`、枚举全部带点项目
 - [x] LR (0) 规范项目集族：`processLut()` / `computeClosure()` / `computeGoto()` / `buildStates()` / `buildTransitions()` / `buildAutomaton()`
-- [x] ACTION / GOTO 表构建与冲突记录：`buildTableFromAutomaton()`
+- [x] ACTION / GOTO 表构建与冲突记录：`buildTableFromAutomaton()`；统一入口 `buildAnalysisTable(grammar)`
 - [x] 解析驱动 `analyze()`；概览统计 `getOverview()`
 - [x] 「源代码」Tab + 关闭返回；错误页 + 返回首页
 - [x] `samples/grammar.json` (表达式文法 E/T/F)
-- [x] 核心测试 40 个用例 (`lr` 5 / `table` 13 / `analyze` 18 / `overview` 4)，`vitest` + `tsconfig.test.json`
+- [x] 核心测试 48 个用例 (`lr` 5 / `table` 13 / `analyze` 18 / `overview` 4 / `integration` 8)，`vitest` + `tsconfig.test.json`
 - [x] Tauri 2 打包配置与 `exe` / `exe:setup` 脚本
 - [x] README 初版；check /lint/build 通过
 
 ## 1. 当前断点 (读代码确认)
 
-- 核心链路已齐：`parseRawGrammar()` → `buildAutomaton()` → `buildTableFromAutomaton()` → `getOverview()` / `analyze()`
+- 核心链路已齐：`parseRawGrammar()` → `buildAnalysisTable(grammar)`（内部 `buildAutomaton()` → `buildTableFromAutomaton()`）→ `getOverview()` / `analyze()`
 - `Detail.svelte` 仍只接收 `raw: RawGrammar`，没有调用 `parseRawGrammar()` 与 `src/common/**` 的核心函数
 - 四个 Tab 中只有「源代码」有真实内容 (展示格式化后的 `RawGrammar` JSON)；「概览」「ACTION/GOTO」「解析过程」仍是 `construction` 占位
 - `Detail.svelte:17-31` 的 `construction` snippet 与 5 处 `PLACEHOLDER` / `TODO` 注释尚未删除
 - `analyze()` 接受 `tokens: string[]`，尚未实现「解析」Tab 的输入字符串 → token 数组拆分 (空格分隔、多字符终结符、空串 ε)
 - 冲突单元格高亮、失败位置 / 当前 token / 期望 token 集展示尚未实现
 - README 仍写着「施工中 / 开发中」，需要与核心完成度同步
-- 核心测试已覆盖 40 个用例；运行 `npm test` / `npm run check` 前需 `npm install` 安装新增的 `vitest` 依赖
+- 核心测试已覆盖 48 个用例；运行 `npm test` / `npm run check` 前需 `npm install` 安装新增的 `vitest` 依赖
 
 ## 2. 硬规则
 
@@ -54,9 +54,9 @@
 - [x] 约定符号串以 `tokens: string[]` 传入 (由调用方按空格等分隔符拆成 token，支持多字符终结符；`__end__` 由 `analyze()` 自动追加)
 - [x] 错误处理 v1：`illegal-token` / `table-entry` / `stack-underflow` / `conflict` / `step-limit`；给出失败位置 (0-based，含内部 `__end__`)、当前 token、期望 token 集合与中文信息
 - [x] ε 产生式统一为 `right: []`：作为完成项不展开、不出边，对全部终结符归约；`__epsilon__` 仍作为保留符号被校验拒绝
-- [x] 纯函数 API 已提供：`buildAutomaton(grammar)` → `buildTableFromAutomaton(grammar, automaton)`、`analyze(table, tokens)`、`getOverview(grammar, table)`
+- [x] 纯函数 API 已提供：`buildAnalysisTable(grammar)`（统一入口，内部组合 `buildAutomaton(grammar)` 与 `buildTableFromAutomaton(grammar, automaton)`）、`analyze(table, tokens)`、`getOverview(grammar, table)`
 - [x] 核心完成后移除 `eslint.config.js` 对 `src/common/lr.ts` 的忽略
-- [x] 新增核心测试：`tests/common/{lr,table,analyze,overview}.test.ts` + `fixtures.ts` (40 个用例)
+- [x] 新增核心测试：`tests/common/{lr,table,analyze,overview,integration}.test.ts` + `fixtures.ts` (48 个用例，含真实样例文法、冲突、错误与 ε 全链路)
 
 ## 4. 前端交互
 

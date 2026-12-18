@@ -139,9 +139,7 @@ describe("buildTableFromAutomaton", () => {
           { from: 0, symbol: "?", to: 1 },
         ],
       }),
-    ).toThrow(
-      /Transition symbol "\?" from state 0 is not declared in the grammar/,
-    );
+    ).toThrow(/状态 0 的转移符号 "\?" 未在文法中声明/);
   });
 
   it("rejects two different targets for the same state and symbol", () => {
@@ -155,7 +153,7 @@ describe("buildTableFromAutomaton", () => {
           { from: 0, symbol: "b", to: 4 },
         ],
       }),
-    ).toThrow(/State 0 has multiple transition targets on symbol "b"/);
+    ).toThrow(/状态 0 在符号 "b" 上存在多个转移目标/);
   });
 
   it("deduplicates an identical transition repeated in the input", () => {
@@ -196,7 +194,7 @@ describe("buildTableFromAutomaton", () => {
         states: [...automaton.states, { id: 0, items: new Set<number>() }],
         transitions: automaton.transitions,
       }),
-    ).toThrow(/Duplicate state id 0/);
+    ).toThrow(/状态编号 0 重复出现/);
   });
 
   it("rejects an item id missing from the grammar", () => {
@@ -207,7 +205,7 @@ describe("buildTableFromAutomaton", () => {
         states: [{ id: 0, items: new Set([9999]) }],
         transitions: [],
       }),
-    ).toThrow(/State 0 references nonexistent item 9999/);
+    ).toThrow(/状态 0 引用了不存在的项目 9999/);
   });
 
   it("rejects an item that references a missing production", () => {
@@ -226,7 +224,7 @@ describe("buildTableFromAutomaton", () => {
         states: [{ id: 0, items: new Set([missingItemId]) }],
         transitions: [],
       }),
-    ).toThrow(/Item 999 references nonexistent production 99/);
+    ).toThrow(/项目 999 引用了不存在的产生式 99/);
   });
 
   it("rejects an item whose dot position is past the production right side", () => {
@@ -242,8 +240,6 @@ describe("buildTableFromAutomaton", () => {
         states: [{ id: 0, items: new Set([badItemId]) }],
         transitions: [],
       }),
-    ).toThrow(
-      /Dot position 3 of item 998 exceeds the right-hand side length of production 0/,
-    );
+    ).toThrow(/项目 998 的点位置 3 超出产生式 0 的右部长度/);
   });
 });

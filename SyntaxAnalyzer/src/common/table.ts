@@ -1,4 +1,5 @@
 import { END_SYMBOL } from "./types.js";
+import { buildAutomaton } from "./lr.js";
 import type {
   Action,
   AnalysisTable,
@@ -84,6 +85,14 @@ function classifyConflict(actions: Action[]): ConflictKind {
 }
 
 /**
+ * Build the canonical LR(0) collection and its ACTION/GOTO table through one
+ * pure entry point. The canonical collection stays owned by lr.ts.
+ */
+export function buildAnalysisTable(grammar: Grammar): AnalysisTable {
+  return buildTableFromAutomaton(grammar, buildAutomaton(grammar));
+}
+
+/**
  * Fill the LR(0) ACTION/GOTO table from a canonical item-set collection.
  * The collection and its transitions come from B; this function only turns
  * them into table cells and keeps every conflicting action visible.
@@ -102,7 +111,7 @@ export function buildTableFromAutomaton(
 
   for (const state of automaton.states) {
     if (statesById.has(state.id)) {
-      throw new Error(`Duplicate state id ${state.id}`);
+      throw new Error(`状态编号 ${state.id} 重复出现`);
     }
     statesById.set(state.id, state);
   }
@@ -111,13 +120,11 @@ export function buildTableFromAutomaton(
   for (const transition of automaton.transitions) {
     const { from, symbol, to } = transition;
     if (!statesById.has(from)) {
-      throw new Error(
-        `Transition source state ${from} is not in the canonical collection`,
-      );
+      throw new Error(`转移起点状态 ${from} 不在规范族中`);
     }
     if (!statesById.has(to)) {
       throw new Error(
-        `Transition target ${to} from state ${from} on symbol "${symbol}" is not in the canonical collection`,
+        `状态 ${from} 在符号 "${symbol}" 上的转移目标 ${to} 不在规范族中`,
       );
     }
 
@@ -129,7 +136,7 @@ export function buildTableFromAutomaton(
     const previous = targets.get(symbol);
     if (previous !== undefined && previous !== to) {
       throw new Error(
-        `State ${from} has multiple transition targets on symbol "${symbol}" (${previous}, ${to})`,
+        `状态 ${from} 在符号 "${symbol}" 上存在多个转移目标（${previous}、${to}）`,
       );
     }
     targets.set(symbol, to);
@@ -153,28 +160,24 @@ export function buildTableFromAutomaton(
       gotoRow[symbol] = to;
       continue;
     }
-    throw new Error(
-      `Transition symbol "${symbol}" from state ${from} is not declared in the grammar`,
-    );
+    throw new Error(`状态 ${from} 的转移符号 "${symbol}" 未在文法中声明`);
   }
 
   for (const state of automaton.states) {
     for (const itemId of state.items) {
       const item = itemById.get(itemId);
       if (!item) {
-        throw new Error(
-          `State ${state.id} references nonexistent item ${itemId}`,
-        );
+        throw new Error(`状态 ${state.id} 引用了不存在的项目 ${itemId}`);
       }
       const production = productionById.get(item.productionId);
       if (!production) {
         throw new Error(
-          `Item ${itemId} references nonexistent production ${item.productionId}`,
+          `项目 ${itemId} 引用了不存在的产生式 ${item.productionId}`,
         );
       }
       if (item.dotIndex > production.right.length) {
         throw new Error(
-          `Dot position ${item.dotIndex} of item ${itemId} exceeds the right-hand side length of production ${production.id}`,
+          `项目 ${itemId} 的点位置 ${item.dotIndex} 超出产生式 ${production.id} 的右部长度`,
         );
       }
       if (item.dotIndex !== production.right.length) {
