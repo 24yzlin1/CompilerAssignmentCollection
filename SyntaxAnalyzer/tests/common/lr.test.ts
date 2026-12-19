@@ -87,7 +87,7 @@ describe("lr.ts canonical collection (B)", () => {
       [0, 1],
     ]);
 
-    // I2: E -> T . (complete) and T -> T . * F — later a shift/reduce conflict.
+    // I2: E -> T . (complete) and T -> T . * F - later a shift/reduce conflict.
     expect(stateItemsAsTuples(sampleGrammar, states[2]!.items)).toEqual([
       [1, 1],
       [2, 1],
@@ -204,9 +204,9 @@ describe("lr.ts canonical collection (B)", () => {
     };
 
     const lines: string[] = [];
-    lines.push("=== LR(0) 自查（samples/grammar.json，表达式文法） ===");
-    lines.push(`状态数：${states.length}，转移数：${transitions.length}`);
-    lines.push(`增广产生式：${START_SYMBOL} → E（产生式编号 -1）`);
+    lines.push("=== LR(0) 自查 (samples/grammar.json, 表达式文法) ===");
+    lines.push(`状态数: ${states.length}, 转移数: ${transitions.length}`);
+    lines.push(`增广产生式: ${START_SYMBOL} → E (产生式编号 -1)`);
     lines.push("");
     for (const state of states) {
       const items = [...state.items]
@@ -217,13 +217,13 @@ describe("lr.ts canonical collection (B)", () => {
             left.dotIndex - right.dotIndex,
         )
         .map((item) => formatItem(item.id));
-      lines.push(`I${state.id}（${items.length} 项）：`);
+      lines.push(`I${state.id} (${items.length} 项):`);
       for (const text of items) {
         lines.push(`    ${text}`);
       }
     }
     lines.push("");
-    lines.push("转移表（state --symbol--> state）：");
+    lines.push("转移表 (state --symbol--> state):");
     for (const { from, symbol, to } of transitions) {
       lines.push(`    I${from} --${symbol}--> I${to}`);
     }

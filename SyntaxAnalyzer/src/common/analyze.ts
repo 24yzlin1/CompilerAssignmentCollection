@@ -173,7 +173,7 @@ export function analyze(table: AnalysisTable, tokens: string[]): ParseResult {
 
     const actions = uniqueActions(cell);
     if (actions.length > 1) {
-      const detail = actions.map(describeAction).join("、");
+      const detail = actions.map(describeAction).join(", ");
       return fail(
         "conflict",
         `分析表在状态 ${topState} 读到符号 "${token}" 时存在冲突：${detail}`,

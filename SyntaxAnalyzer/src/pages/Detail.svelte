@@ -5,10 +5,11 @@
   import { parseRawGrammar, type RawGrammar } from "@/common/types";
   import { Button } from "$lib/components/ui/button";
   import * as Tabs from "$lib/components/ui/tabs";
-  import ActionGotoPanel from "$lib/components/ActionGotoPanel.svelte";
-  import OverviewPanel from "$lib/components/OverviewPanel.svelte";
-  import ParsePanel from "$lib/components/ParsePanel.svelte";
-  import SourcePanel from "$lib/components/SourcePanel.svelte";
+  import ActionGotoTab from "./action-goto/ActionGotoTab.svelte";
+  import OverviewTab from "./overview/OverviewTab.svelte";
+  import ParseTab from "./parse/ParseTab.svelte";
+  import SourceTab from "./source/SourceTab.svelte";
+  import { buildStates, buildTransitions, processLut } from "@/common/lr";
 
   let {
     name,
@@ -22,60 +23,72 @@
     onclose: () => void;
   } = $props();
 
-  let tab = $state("overview");
+  const tabOptions = [
+    { value: "overview", label: "概览" },
+    { value: "action-goto", label: "ACTION/GOTO" },
+    { value: "steps", label: "解析过程" },
+    { value: "source", label: "源代码" },
+  ];
+
+  let activeTab = $state("overview");
 
   const grammar = $derived(parseRawGrammar(raw));
+  const lut = $derived(processLut(grammar));
+  const states = $derived(buildStates(grammar, lut));
+  const transitions = $derived(buildTransitions(grammar, lut));
   const table = $derived(buildAnalysisTable(grammar));
   const overview = $derived(getOverview(grammar, table));
+  const productions = $derived(
+    grammar.productions.filter((production) => production.id !== -1),
+  );
 </script>
 
-<Tabs.Root bind:value={tab}>
-  <div
-    class={[
-      "sticky",
-      "top-14",
-      "h-14",
-      "px-6",
-      "flex",
-      "items-center",
-      "gap-4",
-      "bg-background/80",
-      "backdrop-blur-xs",
-    ]}
-  >
-    <div class={["grow", "overflow-x-scroll", "overflow-y-hidden"]}>
+<div
+  class={[
+    "z-9",
+    "sticky",
+    "top-14",
+    "h-14",
+    "px-6",
+    "flex",
+    "items-center",
+    "gap-4",
+    "bg-background/80",
+    "backdrop-blur-xs",
+  ]}
+>
+  <div class={["grow", "overflow-x-scroll", "overflow-y-hidden"]}>
+    <Tabs.Root bind:value={activeTab} class={["w-full"]}>
       <Tabs.List>
-        <Tabs.Trigger value="overview">概览</Tabs.Trigger>
-        <Tabs.Trigger value="action-goto">ACTION/GOTO</Tabs.Trigger>
-        <Tabs.Trigger value="steps">解析过程</Tabs.Trigger>
-        <Tabs.Trigger value="source">源代码</Tabs.Trigger>
+        {#each tabOptions as tab (tab.value)}
+          <Tabs.Trigger value={tab.value}>{tab.label}</Tabs.Trigger>
+        {/each}
       </Tabs.List>
-    </div>
-    <Button variant="ghost" size="icon" aria-label="关闭" onclick={onclose}>
-      <RiCloseLine />
-    </Button>
+    </Tabs.Root>
   </div>
+  <Button variant="ghost" size="icon" aria-label="关闭" onclick={onclose}>
+    <RiCloseLine />
+  </Button>
+</div>
 
-  <Tabs.Content value="overview">
-    <OverviewPanel
-      overview={overview}
-      name={name}
-      size={size}
-      start={raw.start}
-      terminals={raw.terminals}
-      nonterminals={raw.nonterminals}
-    />
-  </Tabs.Content>
-
-  <Tabs.Content value="action-goto">
-    <ActionGotoPanel table={table} nonterminals={raw.nonterminals} />
-  </Tabs.Content>
-
-  <Tabs.Content value="steps">
-    <ParsePanel table={table} />
-  </Tabs.Content>
-
-  <Tabs.Content value="source">
-    <SourcePanel raw={raw} grammar={grammar} />
-  </Tabs.Content>
-</Tabs.Root>
+{#if activeTab === "overview"}
+  <OverviewTab
+    start={raw.start}
+    {overview}
+    terminals={raw.terminals}
+    nonterminals={raw.nonterminals}
+    {productions}
+    {lut}
+    {states}
+    {transitions}
+  />
+{/if}
+{#if activeTab === "action-goto"}
+  <ActionGotoTab {table} nonterminals={raw.nonterminals} />
+{/if}
+{#if activeTab === "steps"}
+  <ParseTab {table} />
+{/if}
+{#if activeTab === "source"}
+  <SourceTab {raw} {grammar} />
+{/if}

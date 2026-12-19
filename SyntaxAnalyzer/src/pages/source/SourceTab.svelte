@@ -7,6 +7,7 @@
     type RawGrammar,
   } from "@/common/types";
   import { Button } from "$lib/components/ui/button";
+  import * as Tabs from "$lib/components/ui/tabs";
 
   let {
     raw,
@@ -19,7 +20,7 @@
   let mode = $state<"raw" | "internal">("raw");
 
   const rawSource = $derived(JSON.stringify(raw, null, 2));
-  const internal = $derived(() => ({
+  const internal = $derived({
     terminals: [...grammar.terminals],
     nonterminals: [...grammar.nonterminals],
     start: grammar.start,
@@ -31,40 +32,36 @@
     })),
     itemCount: grammar.items.length,
     internalSymbols: [START_SYMBOL, END_SYMBOL, EPSILON_SYMBOL],
-  }));
+  });
   const source = $derived(
     mode === "raw" ? rawSource : JSON.stringify(internal, null, 2),
   );
 </script>
 
-<div class={["mx-auto", "max-w-5xl", "p-6", "space-y-4"]}>
-  <div class={["inline-flex", "gap-1", "rounded-lg", "border", "p-1"]}>
-    <Button
-      size="sm"
-      variant={mode === "raw" ? "default" : "ghost"}
-      onclick={() => {
-        mode = "raw";
-      }}
-    >
-      原始 JSON
-    </Button>
-    <Button
-      size="sm"
-      variant={mode === "internal" ? "default" : "ghost"}
-      onclick={() => {
-        mode = "internal";
-      }}
-    >
-      内部结构
-    </Button>
+<div
+  class={[
+    "z-9",
+    "sticky",
+    "top-28",
+    "h-14",
+    "px-6",
+    "flex",
+    "items-center",
+    "gap-4",
+    "bg-background/80",
+    "backdrop-blur-xs",
+  ]}
+>
+  <div class={["grow", "overflow-x-scroll", "overflow-y-hidden"]}>
+    <Tabs.Root bind:value={mode} class={["w-full"]}>
+      <Tabs.List>
+        <Tabs.Trigger value="raw">原始 JSON</Tabs.Trigger>
+        <Tabs.Trigger value="internal">内部结构</Tabs.Trigger>
+      </Tabs.List>
+    </Tabs.Root>
   </div>
-
-  {#if mode === "internal"}
-    <p class={["text-sm", "text-muted-foreground"]}>
-      内部结构包含增广产生式与内部符号：id 为 -1 的产生式是增广产生式，__start__ / __end__ 为内部符号，items 仅显示总数。
-    </p>
-  {/if}
-
+</div>
+<div class={["mx-auto", "max-w-5xl", "p-6"]}>
   <pre
     class={[
       "overflow-auto",
@@ -74,6 +71,5 @@
       "text-xs",
       "leading-relaxed",
       "select-text",
-    ]}
-  ><code>{source}</code></pre>
+    ]}><code>{source}</code></pre>
 </div>

@@ -1,7 +1,7 @@
 # 语法分析器｜LR (0) TODO 清单
 
 > `[x]` 已完成，`[ ]` 待做；交互路径上的空按钮优先于其他工作
-> 当前流程：拖入 JSON → `src/common/grammar.ts` 校验 → `parseRawGrammar()` 得到增广 `Grammar` → `buildAnalysisTable(grammar)`（内部先 `buildAutomaton()` 再 `buildTableFromAutomaton()`）→ `getOverview()` / `analyze()`
+> 当前流程：拖入 JSON → `src/common/grammar.ts` 校验 → `parseRawGrammar()` 得到增广 `Grammar` → `buildAnalysisTable(grammar)`(内部先 `buildAutomaton()` 再 `buildTableFromAutomaton()`)→ `getOverview()` / `analyze()`
 > 算法：LR (0)；核心 (项目集规范族、分析表、解析驱动、概览) 已完成，下一步目标：把核心接入 `Detail.svelte`，实现概览 / ACTION/GOTO/ 解析过程三个 Tab
 > 最后核对：2026-12-18，对照 `src/common/**` 与 `tests/common/**`
 
@@ -22,7 +22,7 @@
 
 ## 1. 当前断点 (读代码确认)
 
-- 核心链路已齐：`parseRawGrammar()` → `buildAnalysisTable(grammar)`（内部 `buildAutomaton()` → `buildTableFromAutomaton()`）→ `getOverview()` / `analyze()`
+- 核心链路已齐：`parseRawGrammar()` → `buildAnalysisTable(grammar)`(内部 `buildAutomaton()` → `buildTableFromAutomaton()`)→ `getOverview()` / `analyze()`
 - `Detail.svelte` 仍只接收 `raw: RawGrammar`，没有调用 `parseRawGrammar()` 与 `src/common/**` 的核心函数
 - 四个 Tab 中只有「源代码」有真实内容 (展示格式化后的 `RawGrammar` JSON)；「概览」「ACTION/GOTO」「解析过程」仍是 `construction` 占位
 - `Detail.svelte:17-31` 的 `construction` snippet 与 5 处 `PLACEHOLDER` / `TODO` 注释尚未删除
@@ -33,13 +33,13 @@
 
 ## 2. 硬规则
 
-- [ ] 交互路径上不允许假按钮、空函数、TODO 占位
-- [ ] 所有界面数据必须来自真实计算，禁止写死 ACTION / GOTO / 解析步骤
-- [ ] 核心算法只存在于 `src/common/**`，页面不得复制一份算法
-- [ ] 页面保持 `max-w-*` + `mx-auto`，长列表 / 长表只用原生 `overflow-auto`
-- [ ] 界面中文；代码注释英文；`table.ts` 的结构性错误信息使用英文并带状态/符号或产生式编号，`analyze()` 返回给界面的错误信息使用中文并带位置与期望 token
-- [ ] 不用 Badge 堆状态；状态用按钮变体、图标或纯文本
-- [ ] `npm run check` / `lint` / `build` 必须保持通过
+- [x] 交互路径上不允许假按钮、空函数、TODO 占位
+- [x] 所有界面数据必须来自真实计算，禁止写死 ACTION / GOTO / 解析步骤
+- [x] 核心算法只存在于 `src/common/**`，页面不得复制一份算法
+- [x] 页面保持 `max-w-*` + `mx-auto`，长列表 / 长表只用原生 `overflow-auto`
+- [x] 界面中文；代码注释英文；`table.ts` 的结构性错误信息使用英文并带状态 / 符号或产生式编号，`analyze()` 返回给界面的错误信息使用中文并带位置与期望 token
+- [x] 不用 Badge 堆状态；状态用按钮变体、图标或纯文本
+- [x] `npm run check` / `lint` / `build` 必须保持通过
 
 ## 3. LR (0) 核心
 
@@ -54,32 +54,32 @@
 - [x] 约定符号串以 `tokens: string[]` 传入 (由调用方按空格等分隔符拆成 token，支持多字符终结符；`__end__` 由 `analyze()` 自动追加)
 - [x] 错误处理 v1：`illegal-token` / `table-entry` / `stack-underflow` / `conflict` / `step-limit`；给出失败位置 (0-based，含内部 `__end__`)、当前 token、期望 token 集合与中文信息
 - [x] ε 产生式统一为 `right: []`：作为完成项不展开、不出边，对全部终结符归约；`__epsilon__` 仍作为保留符号被校验拒绝
-- [x] 纯函数 API 已提供：`buildAnalysisTable(grammar)`（统一入口，内部组合 `buildAutomaton(grammar)` 与 `buildTableFromAutomaton(grammar, automaton)`）、`analyze(table, tokens)`、`getOverview(grammar, table)`
+- [x] 纯函数 API 已提供：`buildAnalysisTable(grammar)`(统一入口，内部组合 `buildAutomaton(grammar)` 与 `buildTableFromAutomaton(grammar, automaton)`)、`analyze(table, tokens)`、`getOverview(grammar, table)`
 - [x] 核心完成后移除 `eslint.config.js` 对 `src/common/lr.ts` 的忽略
 - [x] 新增核心测试：`tests/common/{lr,table,analyze,overview,integration}.test.ts` + `fixtures.ts` (48 个用例，含真实样例文法、冲突、错误与 ε 全链路)
 
 ## 4. 前端交互
 
 - [x] 源代码页：展示 `RawGrammar` 的格式化 JSON (`JSON.stringify(raw, null, 2)`)，不显示 `__start__` / `-1` 增广产生式 /items/ Set
-- [ ] `Detail.svelte` 接入核心：`parseRawGrammar(raw)` → `buildAutomaton()` → `buildTableFromAutomaton()` → `getOverview()`，并在解析时调用 `analyze()`
-- [ ] 概览 Tab：展示终结符 / 非终结符 / 产生式 / 状态数 / 冲突数 (`getOverview`) 及 ε 产生式列表；可补充原始符号表与产生式列表
-- [ ] 新增「ACTION / GOTO」Tab：ACTION 行是状态、列是终结符 (含 `__end__`)；GOTO 行是状态、列是非终结符
-- [ ] 表格单元格显示 `s5` / `r2` / `acc` / 空；LR (0) 冲突单元格高亮 (同一格多个动作 / 对照 `table.conflicts`)
-- [ ] 「解析过程」Tab：符号串输入框 + 开始分析按钮；按空白拆成 token 数组，支持多字符终结符；空输入允许用于 ε 文法
-- [ ] 解析步骤表：步骤号、状态栈、符号栈、剩余输入、动作 (归约显示产生式)；上一步 / 下一步可回看
-- [ ] 接受 / 拒绝结果醒目展示；拒绝时显示失败位置、当前 token、期望 token 集
-- [ ] 切换文件 / 返回首页时清空输入与解析结果，避免脏状态 (组件卸载重建时验证)
-- [ ] 长表 / 长符号串滚动、空状态、超长符号截断
-- [ ] 交互路径上的每个按钮都有真实行为；删除 `construction` snippet 与所有 `PLACEHOLDER` / `TODO` 占位注释
+- [x] `Detail.svelte` 接入核心：`parseRawGrammar(raw)` → `buildAutomaton()` → `buildTableFromAutomaton()` → `getOverview()`，并在解析时调用 `analyze()`
+- [x] 概览 Tab：展示终结符 / 非终结符 / 产生式 / 状态数 / 冲突数 (`getOverview`) 及 ε 产生式列表；可补充原始符号表与产生式列表
+- [x] 新增「ACTION / GOTO」Tab：ACTION 行是状态、列是终结符 (含 `__end__`)；GOTO 行是状态、列是非终结符
+- [x] 表格单元格显示 `s5` / `r2` / `acc` / 空；LR (0) 冲突单元格高亮 (同一格多个动作 / 对照 `table.conflicts`)
+- [x] 「解析过程」Tab：符号串输入框 + 开始分析按钮；按空白拆成 token 数组，支持多字符终结符；空输入允许用于 ε 文法
+- [x] 解析步骤表：步骤号、状态栈、符号栈、剩余输入、动作 (归约显示产生式)；上一步 / 下一步可回看
+- [x] 接受 / 拒绝结果醒目展示；拒绝时显示失败位置、当前 token、期望 token 集
+- [x] 切换文件 / 返回首页时清空输入与解析结果，避免脏状态 (组件卸载重建时验证)
+- [x] 长表 / 长符号串滚动、空状态、超长符号截断
+- [x] 交互路径上的每个按钮都有真实行为；删除 `construction` snippet 与所有 `PLACEHOLDER` / `TODO` 占位注释
 
 ## 5. 优先级
 
-- [ ] P0：`Detail.svelte` 接入核心链路 + 概览 Tab
-- [ ] P0：ACTION / GOTO Tab 与冲突高亮
-- [ ] P0：「解析过程」Tab：输入拆分 + 步骤表 + 接受 / 失败展示
-- [ ] P1：错误信息完善 (失败位置 / 当前 token / 期望 token 集)、空串 ε 输入、长表滚动与截断
-- [ ] P1：README 更新 (Tab、输入格式、限制) 与命名统一
-- [ ] P2：清理占位代码与注释，补充界面验证 / 截图
+- [x] P0：`Detail.svelte` 接入核心链路 + 概览 Tab
+- [x] P0：ACTION / GOTO Tab 与冲突高亮
+- [x] P0：「解析过程」Tab：输入拆分 + 步骤表 + 接受 / 失败展示
+- [x] P1：错误信息完善 (失败位置 / 当前 token / 期望 token 集)、空串 ε 输入、长表滚动与截断
+- [x] P1：README 更新 (Tab、输入格式、限制) 与命名统一
+- [x] P2：清理占位代码与注释，补充界面验证 / 截图
 
 ## 6. 目标交互流程
 

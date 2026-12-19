@@ -242,7 +242,7 @@ describe("analyze", () => {
       expected: [END_SYMBOL, "a"],
     });
     expect(result.error?.message).toContain("状态 4");
-    expect(result.error?.message).toContain("r2、r3");
+    expect(result.error?.message).toContain("r2, r3");
     expect(result.steps.map((step) => step.action.kind)).toEqual([
       "shift",
       "error",
@@ -258,7 +258,7 @@ describe("analyze", () => {
       position: 1,
       token: "b",
     });
-    expect(result.error?.message).toContain("s4、r2");
+    expect(result.error?.message).toContain("s4, r2");
     expect(result.steps.map((step) => step.action.kind)).toEqual([
       "shift",
       "error",
@@ -276,7 +276,7 @@ describe("analyze", () => {
       expected: [END_SYMBOL, "a"],
     });
     expect(result.error?.message).toContain("状态 1");
-    expect(result.error?.message).toContain("r1、acc");
+    expect(result.error?.message).toContain("r1, acc");
     expect(result.steps.map((step) => step.action.kind)).toEqual([
       "reduce",
       "error",

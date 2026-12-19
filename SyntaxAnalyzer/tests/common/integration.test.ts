@@ -111,7 +111,7 @@ describe("C integration with the real LR(0) automaton", () => {
       token: "*",
     });
     expect(first.error?.message).toContain("状态 2");
-    expect(first.error?.message).toContain("s7、r1");
+    expect(first.error?.message).toContain("s7, r1");
 
     const second = analyze(table, ["id", "+", "id", "*", "id"]);
     expect(second.accepted).toBe(false);
@@ -121,7 +121,7 @@ describe("C integration with the real LR(0) automaton", () => {
       token: "*",
     });
     expect(second.error?.message).toContain("状态 9");
-    expect(second.error?.message).toContain("s7、r0");
+    expect(second.error?.message).toContain("s7, r0");
   });
 
   it("reports real sample-table errors with position and expected tokens", () => {

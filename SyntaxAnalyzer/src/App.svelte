@@ -33,7 +33,7 @@
   }
 </script>
 
-<main class={["min-h-dvh"]}>
+<main class={["min-h-dvh", "max-w-211", "mx-auto"]}>
   <header
     class={[
       "sticky",
